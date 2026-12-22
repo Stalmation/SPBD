@@ -60,9 +60,9 @@
         } else if (name === 'life') {
             tone(196, 0.18, 'sine', 0.06, now);
         } else if (name === 'game_over') {
-            tone(392, 0.18, 'sine', 0.06, now);
-            tone(330, 0.2, 'sine', 0.055, now + 0.16);
-            tone(262, 0.28, 'sine', 0.05, now + 0.32);
+            tone(185, 0.22, 'sawtooth', 0.035, now);
+            tone(139, 0.26, 'triangle', 0.05, now + 0.16);
+            tone(92, 0.5, 'sine', 0.06, now + 0.34);
         } else if (name === 'ready') {
             tone(440, 0.1, 'sine', 0.04, now);
             tone(554, 0.14, 'sine', 0.035, now + 0.08);

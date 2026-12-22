@@ -73,7 +73,7 @@ html {
 }
 
 body {
-    font-family: 'Arial', 'Helvetica', sans-serif;
+    font-family: "Comic Sans MS", "Comic Sans", Arial, Helvetica, sans-serif;
     background: transparent;
     color: var(--bg-1);
     min-height: 100vh;
@@ -195,7 +195,7 @@ body::after {
     position: relative;
     display: flex;
     justify-content: space-between;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: "Comic Sans MS", "Comic Sans", Arial, Helvetica, sans-serif;
     font-size: clamp(32px, 12vw, 85px);
     color: #fff;
     align-items: center;
@@ -457,7 +457,7 @@ body::after {
 }
 
 .hero-name-text {
-    font-family: Arial, Helvetica, sans-serif !important;
+    font-family: "Comic Sans MS", "Comic Sans", Arial, Helvetica, sans-serif !important;
     color: #000000;
     font-weight: 400;
     text-align: center;
@@ -1174,7 +1174,7 @@ html.weak-phone .smoke-effect {
 
 .score-particle {
     position: absolute;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: "Comic Sans MS", "Comic Sans", Arial, Helvetica, sans-serif;
     font-size: 28px;
     font-weight: bold;
     color: #ffffff;

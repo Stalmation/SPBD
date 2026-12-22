@@ -139,6 +139,9 @@ let votedHeroes = new Set();
 let tg = null;
 let isVotingInProgress = false;
 let currentVotePairId = null;
+let roundToken = 0;
+let roundReady = false;
+let lastHapticAt = {};
 let networkErrorShown = false;
 // Game variables
 let playerLives = INITIAL_PLAYER_LIVES;
@@ -1601,6 +1604,7 @@ function displayHeroes() {
         }
     });
 
+    roundReady = true;
     announcePairReady();
 }
 
@@ -1632,7 +1636,7 @@ function announcePairReady() {
 
 // ==================== ИСПРАВЛЕННАЯ ФУНКЦИЯ ГОЛОСОВАНИЯ ====================
 async function vote(heroNumber) {
-    if (!gameActive || !currentHeroes || currentHeroes.length < 2 || 
+    if (!gameActive || !roundReady || !currentHeroes || currentHeroes.length < 2 || 
         playerLives <= 0 || isVotingInProgress) {
         return;
     }
@@ -1726,7 +1730,6 @@ async function vote(heroNumber) {
 
             if (animateLoss) {
                 updateLivesWithAnimation();
-                playHaptic('wrong');
             } else {
                 updateLivesDisplay();
             }
@@ -1933,8 +1936,6 @@ function updateLivesWithAnimation() {
 
     // АНИМИРУЕМ УДАЛЕНИЕ, ЕСЛИ НУЖНО
     if (starsToRemove > 0) {
-        playHaptic('wrong');
-
         for (let i = 0; i < starsToRemove; i++) {
             const starToRemove = currentStars[currentStars.length - 1 - i];
             if (starToRemove) {
@@ -2292,20 +2293,37 @@ function indicateSelection(heroNumber) {
 }
 
 function playHaptic(type = 'light') {
+    const now = Date.now();
+    const dedupeMs = (type === 'correct' || type === 'win' || type === 'wrong' || type === 'game_over') ? 900 : 0;
+    if (dedupeMs && lastHapticAt[type] && now - lastHapticAt[type] < dedupeMs) {
+        return;
+    }
+    if (dedupeMs) lastHapticAt[type] = now;
+
     if (window.SPBDAudio && type !== 'selection' && type !== 'light' && type !== 'soft') {
         window.SPBDAudio.play(type);
     }
+
+    const pattern = type === 'correct' || type === 'win' ? 12 :
+                    type === 'wrong' ? [18, 36, 18] :
+                    type === 'game_over' ? [70, 45, 90, 45, 140] : null;
+    try {
+        if (pattern && navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) {}
+
     if (!tg || !tg.HapticFeedback) return;
 
     try {
-        // Поддерживаемые типы:
-        // 'light', 'medium', 'heavy', 'rigid', 'soft'
-        const style = type === 'correct' ? 'light' :
-                     type === 'wrong' ? 'medium' :
-                     type === 'selection' ? 'soft' :
-                     type === 'game_over' ? 'heavy' : 'light';
-
-        tg.HapticFeedback.impactOccurred(style);
+        if (type === 'game_over' && tg.HapticFeedback.notificationOccurred) {
+            tg.HapticFeedback.notificationOccurred('error');
+        } else if (type === 'wrong' && tg.HapticFeedback.notificationOccurred) {
+            tg.HapticFeedback.notificationOccurred('warning');
+        } else if ((type === 'correct' || type === 'win') && tg.HapticFeedback.selectionChanged) {
+            tg.HapticFeedback.selectionChanged();
+        } else {
+            const style = type === 'selection' ? 'soft' : 'light';
+            tg.HapticFeedback.impactOccurred(style);
+        }
     } catch (e) {
         console.warn('Haptic failed:', e);
     }
@@ -2377,6 +2395,7 @@ function showRulesPopup() {
 }
 
 function showGameOverPopup() {
+    if (gameActive || document.querySelector('.universal-popup')) return;
     const texts = getText('GAME_OVER');
     
     // Текущая игра
@@ -2453,13 +2472,13 @@ function showGameOverPopup() {
         popup.remove();
         resetGame();
     });
-    
-    playHaptic('game_over');
 }
 
 // Обнови функцию gameOver
 function gameOver() {
+    if (!gameActive) return;
     gameActive = false;
+    roundReady = false;
     maxScore = Math.max(maxScore, playerScore);
     saveProgress();
     
@@ -2467,7 +2486,9 @@ function gameOver() {
     saveGameStats('game_over');
     
     playHaptic('game_over');
+    const token = roundToken;
     AnimationManager.setTimeout(() => {
+        if (token !== roundToken || gameActive) return;
         showGameOverPopup();
     }, 1000);
 }
@@ -2477,8 +2498,16 @@ function gameOver() {
 // ==================== ОБНОВИМ ФУНКЦИЮ RESETGAME ДЛЯ ВЫЗОВА ПРОВЕРКИ ====================
 // app.js - ОБНОВЛЯЕМ resetGame для работы с таблицами
 function resetGame() {
-    // ОЧИЩАЕМ ВСЕ ПОПАПЫ ПЕРЕД НОВОЙ ИГРОЙ
+    const token = ++roundToken;
+
+    // ОЧИЩАЕМ ВСЕ ПОПАПЫ И ХВОСТЫ ПРОШЛОЙ ИГРЫ СРАЗУ
     document.querySelectorAll('.universal-popup').forEach(popup => popup.remove());
+    AnimationManager.clearAll();
+    ScoreEmitter.clear();
+    hideAllOverlays();
+    document.querySelectorAll('.hero-complete-container').forEach(container => {
+        container.classList.remove('selected');
+    });
     
     // ✅ СБРАСЫВАЕМ ТОЛЬКО ТЕКУЩУЮ ИГРУ:
     playerLives = INITIAL_PLAYER_LIVES;
@@ -2488,31 +2517,42 @@ function resetGame() {
     memeCardsToAdd = 0;
     extraLives = 0;
     powerBoost = 0;
+    nextHeroes = [];
+    currentHeroes = [];
    
     // ✅ СБРАСЫВАЕМ ПРОГРЕСС ГОЛОСОВАНИЯ:
     votedHeroes.clear();
     isVotingInProgress = false;
     currentVotePairId = null;
     gameActive = true;
+    roundReady = false;
     
     // ✅ СБРАСЫВАЕМ ИГРОВУЮ СИЛУ ГОЛОСА:
     resetGameVotePower();
-    
-    // ✅ ПЕРЕЗАГРУЖАЕМ ДАННЫЕ ИЗ ВСЕХ ВКЛЮЧЕННЫХ ТАБЛИЦ:
-    Promise.all([loadAllHeroes(), loadAllMemes()]).then(() => {
-        // ✅ СБРАСЫВАЕМ КЕШ ГЕРОЕВ ДЛЯ НОВОЙ ИГРЫ:
-        window.shuffledHeroes = null;
-        window.currentHeroIndex = 0;
-        window.initialShuffleDone = false;
-        
-        // ПРОВЕРЯЕМ СТРУКТУРУ
+    window.shuffledHeroes = null;
+    window.currentHeroIndex = 0;
+    window.initialShuffleDone = false;
+
+    const scoreElement = document.getElementById('player-score');
+    if (scoreElement) scoreElement.textContent = '0';
+    updateLivesDisplay();
+
+    const startRound = () => {
+        if (token !== roundToken) return;
         checkMemeStructure();
-        
-        AnimationManager.clearAll();
-        ScoreEmitter.clear();
-        
         updateUI();
         displayHeroes();
+    };
+
+    // Герои уже в памяти: новую игру начинаем сразу, без повторной долгой загрузки
+    if (allHeroes.length >= 2) {
+        startRound();
+        return;
+    }
+    
+    // ✅ ПЕРВАЯ ЗАГРУЗКА ДАННЫХ ИЗ ВСЕХ ВКЛЮЧЕННЫХ ТАБЛИЦ:
+    Promise.all([loadAllHeroes(), loadAllMemes()]).then(() => {
+        startRound();
     });
 }
 
