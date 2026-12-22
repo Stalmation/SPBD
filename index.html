@@ -43,7 +43,7 @@
         }
         body::before {
             background-size: var(--shell-tile, 50%) !important;
-            background-position: 0 0 !important;
+            background-position: var(--shell-tile-x, 0px) var(--shell-tile-y, 0px) !important;
         }
         #boot-loader {
             position: fixed;
@@ -82,7 +82,7 @@
     </style>
 </head>
 <body>
-    <iframe id="etalon-frame" src="game.html?v=13" title="Super Power Beat Down" allow="autoplay; fullscreen"></iframe>
+    <iframe id="etalon-frame" src="game.html?v=14" title="Super Power Beat Down" allow="autoplay; fullscreen"></iframe>
     <div class="comic-dots-overlay"></div>
     <div id="boot-loader">
         <div class="boot-word">LOADING</div>
@@ -104,8 +104,12 @@
         }
 
         function paintShellTile(scale) {
-            const tile = scale ? Math.max(80, 1280 * scale) : null;
-            document.documentElement.style.setProperty('--shell-tile', tile ? tile + 'px' : '50%');
+            const tile = scale ? Math.max(80, 1280 * scale) : 1280;
+            const frame = document.getElementById('etalon-frame');
+            const rect = frame.getBoundingClientRect();
+            document.documentElement.style.setProperty('--shell-tile', tile + 'px');
+            document.documentElement.style.setProperty('--shell-tile-x', rect.left + 'px');
+            document.documentElement.style.setProperty('--shell-tile-y', rect.top + 'px');
         }
 
         function fitEtalonRectangle() {
