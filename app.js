@@ -717,7 +717,6 @@ async function loadTablePrefixes() {
             });
         }
         
-        console.log('Loaded table prefixes:', Object.fromEntries(tablePrefixes));
         
     } catch (error) {
         console.error("Ошибка загрузки префиксов таблиц:", error);
@@ -741,7 +740,7 @@ function saveProgress() {
         }));
         updateUI();
     } catch (error) {
-        // Убраны console.log для продакшена
+        console.error('Progress save failed:', error);
     }
 }
 
@@ -807,24 +806,6 @@ function addLives(amount) {
 }
 
 
-// ==================== ДОБАВИМ ФУНКЦИЮ ДЛЯ ПРОВЕРКИ СТРУКТУРЫ МЕМОВ ====================
-function checkMemeStructure() {
-    console.log('=== CHECKING MEME STRUCTURE ===');
-    if (allMemes.length > 0) {
-        const sampleMeme = allMemes[0];
-        console.log('Sample meme structure:', Object.keys(sampleMeme));
-        console.log('Sample meme:', sampleMeme);
-        
-        // Проверим есть ли мемы с бустами
-        const memesWithBoosts = allMemes.filter(meme => 
-            meme.extra_life !== undefined || meme.power_boost !== undefined
-        );
-        console.log('Memes with boosts:', memesWithBoosts.length);
-        if (memesWithBoosts.length > 0) {
-            console.log('First meme with boosts:', memesWithBoosts[0]);
-        }
-    }
-}
 
 
 
@@ -869,15 +850,12 @@ async function loadAllHeroes() {
         // Загружаем настройки популярности
         const popularitySettings = await loadPopularitySettings();
         
-        console.log('=== LOADING HEROES WITH POPULARITY FILTER ===');
-        console.log('Popularity settings:', popularitySettings);
         
         let allHeroesFromTables = [];
         
         // Таблицы грузим параллельно, чтобы первая пара появлялась быстрее
         const tableNames = enabledTables.filter(tableName => tableName !== 'Memes_Table');
         const loadedTables = await Promise.all(tableNames.map(async (tableName) => {
-            console.log(`Loading from table: ${tableName}`);
             try {
                 const prefix = tablePrefixes.get(tableName) || 'def_';
                 const { data, error } = await supabase
@@ -886,7 +864,6 @@ async function loadAllHeroes() {
 
                 if (error) {
                     if (error.code === '42703' && error.message.includes('popularity')) {
-                        console.log(`Column popularity not found in ${tableName}, loading without it`);
                         const { data: dataWithoutPopularity, error: errorWithoutPopularity } = await supabase
                             .from(tableName)
                             .select("id, name, image_url, rating, good_bad, publisher");
@@ -897,7 +874,6 @@ async function loadAllHeroes() {
                         }
 
                         if (dataWithoutPopularity && dataWithoutPopularity.length > 0) {
-                            console.log(`✅ Loaded ${dataWithoutPopularity.length} heroes from ${tableName} (marked as unrated)`);
                             return dataWithoutPopularity.map(hero => ({
                                 ...hero,
                                 source_table: tableName,
@@ -915,7 +891,6 @@ async function loadAllHeroes() {
                 }
 
                 if (data && data.length > 0) {
-                    console.log(`✅ Loaded ${data.length} heroes from ${tableName} (with popularity)`);
                     return data.map(hero => ({
                         ...hero,
                         source_table: tableName,
@@ -935,43 +910,11 @@ async function loadAllHeroes() {
             }
         }));
         allHeroesFromTables = loadedTables.flat();
-        
-        console.log('=== BEFORE POPULARITY FILTER ===');
-        console.log('Total heroes loaded:', allHeroesFromTables.length);
-        
-        // ДЕТАЛЬНАЯ СТАТИСТИКА ПО ПОПУЛЯРНОСТИ
-        const popularityStats = allHeroesFromTables.filter(h => !h.isMeme).reduce((acc, hero) => {
-            const pop = hero.popularity;
-            if (pop === null || pop === undefined) {
-                acc.unrated = (acc.unrated || 0) + 1;
-            } else if (pop === 1) {
-                acc.high = (acc.high || 0) + 1;
-            } else if (pop === 2) {
-                acc.medium = (acc.medium || 0) + 1;
-            } else if (pop === 3) {
-                acc.low = (acc.low || 0) + 1;
-            } else {
-                acc.unknown = (acc.unknown || 0) + 1;
-            }
-            return acc;
-        }, {});
-        
-        console.log('Popularity distribution before filter:', popularityStats);
-        
-        // ПРИМЕНЯЕМ ФИЛЬТР ПОПУЛЯРНОСТИ
-        const heroesBeforeFilter = allHeroesFromTables.length;
         allHeroesFromTables = filterHeroesByPopularity(allHeroesFromTables, popularitySettings);
-        const heroesAfterFilter = allHeroesFromTables.length;
-        
-        console.log('=== AFTER POPULARITY FILTER ===');
-        console.log(`Filtered out: ${heroesBeforeFilter - heroesAfterFilter} heroes`);
-        console.log('Remaining heroes:', heroesAfterFilter);
-        
         allHeroes = allHeroesFromTables;
         
         // Fallback если ни одна таблица не загрузилась
         if (allHeroes.length === 0) {
-            console.log('No heroes loaded from enabled tables, using Heroes_Table as fallback');
             // ... существующий fallback код ...
         }
         
@@ -1034,7 +977,6 @@ async function loadMemeSettings() {
             });
         }
         
-        console.log('Loaded meme settings:', memeSettings);
         
     } catch (error) {
         console.error("Ошибка загрузки настроек мемов:", error);
@@ -1052,7 +994,6 @@ async function loadMemeSettings() {
 async function loadAllMemes() {
     try {
         if (!memeSettings.enabled) {
-            console.log('Memes disabled in settings');
             return;
         }
 
@@ -1065,7 +1006,6 @@ async function loadAllMemes() {
         if (error) throw error;
         
         allMemes = data || [];
-        console.log('Loaded memes for season:', memeSettings.season, 'count:', allMemes.length);
         
     } catch (error) {
         console.error("Ошибка загрузки мемов:", error);
@@ -1124,7 +1064,6 @@ function getRandomHeroes() {
 
     // ПЕРЕМЕШИВАЕМ ТОЛЬКО ПРИ ПЕРВОМ ВЫЗОВЕ В ИГРЕ
     if (!window.shuffledHeroes || window.shuffledHeroes.length < 2 || !window.initialShuffleDone) {
-        console.log('=== CREATING NEW DECK FROM ALL TABLES WITH MEMES ===');
         
         // ПРАВИЛЬНОЕ ПЕРЕМЕШИВАНИЕ - Fisher-Yates shuffle
         window.shuffledHeroes = [...allHeroes];
@@ -1134,14 +1073,12 @@ function getRandomHeroes() {
             [window.shuffledHeroes[j], window.shuffledHeroes[i]];
         }
         
-        console.log('Base heroes in deck:', window.shuffledHeroes.length);
         
         // ДОБАВЛЯЕМ МЕМЫ В КОЛОДУ ТОЛЬКО ОДИН РАЗ
         if (memeSettings.enabled && allMemes.length > 0) {
             // Проверяем шанс добавления мемов в эту игру
             if (Math.random() < memeSettings.chance) {
                 memeCardsToAdd = memeSettings.perGame;
-                console.log(`Adding ${memeCardsToAdd} memes to deck`);
                 
                 // Добавляем мемы в случайные позиции ОДИН РАЗ
                 for (let i = 0; i < memeCardsToAdd; i++) {
@@ -1164,15 +1101,12 @@ function getRandomHeroes() {
                             image_url: getRandomMemeImage(meme)
                         };
                         window.shuffledHeroes.splice(safePosition, 0, memeCard);
-                        console.log('Added meme:', memeCard.name, 'at position:', safePosition);
                     }
                 }
             } else {
-                console.log('No memes added to deck (chance failed)');
                 memeCardsToAdd = 0;
             }
         } else {
-            console.log('Memes disabled or no memes available');
             memeCardsToAdd = 0;
         }
         
@@ -1184,17 +1118,6 @@ function getRandomHeroes() {
         });
         
         // ПРАВИЛЬНЫЙ ПОДСЧЕТ
-        console.log('=== FINAL DECK COMPOSITION ===');
-        console.log('Final deck size:', window.shuffledHeroes.length);
-        console.log('Regular heroes:', window.shuffledHeroes.filter(h => !h.isMeme).length);
-        console.log('Memes:', window.shuffledHeroes.filter(h => h.isMeme).length);
-        console.log('Distribution by table:', 
-            window.shuffledHeroes.reduce((acc, hero) => {
-                const type = hero.isMeme ? 'Meme' : hero.source_table;
-                acc[type] = (acc[type] || 0) + 1;
-                return acc;
-            }, {})
-        );
 
         window.currentHeroIndex = 0;
         window.initialShuffleDone = true;
@@ -1202,7 +1125,6 @@ function getRandomHeroes() {
     
     // Если дошли до конца массива - показываем экран завершения
     if (window.currentHeroIndex >= window.shuffledHeroes.length - 1) {
-        console.log('Deck exhausted, showing completion screen');
         //showCompletionScreen();
         return null;
     }
@@ -1213,19 +1135,6 @@ function getRandomHeroes() {
         window.shuffledHeroes[window.currentHeroIndex + 1]
     ];
     
-    console.log('Selected pair:', {
-        index: window.currentHeroIndex,
-        hero1: { 
-            name: selected[0].name, 
-            source: selected[0].source_table,
-            isMeme: selected[0].isMeme 
-        },
-        hero2: { 
-            name: selected[1].name, 
-            source: selected[1].source_table,
-            isMeme: selected[1].isMeme 
-        }
-    });
     
     window.currentHeroIndex += 2;
     
@@ -1295,7 +1204,6 @@ async function loadEnabledTables() {
         if (error) throw error;
         
         enabledTables = data ? data.map(item => item.table_name) : ['Heroes_Table'];
-        console.log('Enabled tables:', enabledTables);
         
     } catch (error) {
         console.error("Ошибка загрузки включенных таблиц:", error);
@@ -1576,16 +1484,13 @@ function displayHeroes() {
             const nameElement = document.getElementById(`hero${heroNum}-name`);
             
             if (hero.isMeme) {
-                console.log(`Applying meme styles to hero ${heroNum}: ${hero.name}`);
                 
                 if (cardElement) {
                     cardElement.classList.add('meme-card');
-                    console.log('Meme card class added');
                 }
                 
                 if (nameElement) {
                     nameElement.classList.add('meme-name');
-                    console.log('Meme name class added');
                 }
                 
                 
@@ -1680,7 +1585,6 @@ async function vote(heroNumber) {
     // ПРИМЕНЯЕМ БУСТЫ ЕСЛИ ЭТО МЕМ С БУСТАМИ И ПОЛЬЗОВАТЕЛЬ ВЫИГРАЛ
     if (userMadeRightChoice && selectedHero.isMeme) {
         const hasBoosts = selectedHero.extra_life !== undefined || selectedHero.power_boost !== undefined;
-        console.log('Should apply boosts:', hasBoosts);
         
         if (hasBoosts) {
             // ЗАПОМИНАЕМ БУСТ ДЛЯ ПРИМЕНЕНИЯ СРАЗУ
@@ -1781,7 +1685,7 @@ async function vote(heroNumber) {
 function applyBoostEffects(boostMeme, clickX, clickY) {
     if (!boostMeme) return;
 
-    console.log('BOOST:', boostMeme); // ← ОТЛАДКА
+ // ← ОТЛАДКА
 
     if (boostMeme.extra_life) {
         addLives(boostMeme.extra_life);
@@ -1986,186 +1890,129 @@ function convertToImageBasedDigits(element, text) {
     element.appendChild(fragment);
 }
 
-// ==================== ИСПРАВЛЕННАЯ ФУНКЦИЯ ОБНОВЛЕНИЯ СТАТИСТИКИ ====================
+function findHeroSource(heroId) {
+    if (String(heroId).startsWith('meme_')) {
+        return {
+            table: 'Memes_Table',
+            cleanId: String(heroId).replace('meme_', '')
+        };
+    }
+
+    for (const [tableName, prefix] of tablePrefixes) {
+        if (String(heroId).startsWith(prefix)) {
+            return {
+                table: tableName,
+                cleanId: String(heroId).replace(prefix, '')
+            };
+        }
+    }
+
+    const heroInCurrent = [...currentHeroes, ...allHeroes].find(hero => hero.id === heroId);
+    if (heroInCurrent) {
+        return {
+            table: heroInCurrent.source_table,
+            cleanId: heroInCurrent.originalId || heroInCurrent.id
+        };
+    }
+
+    return {
+        table: 'Heroes_Table',
+        cleanId: heroId
+    };
+}
+
+async function updateHeroStatsFallback(winnerInfo, loserInfo, votePower) {
+    const addVote = async (info, field) => {
+        const { data, error } = await supabase
+            .from(info.table)
+            .select(`${field}, viewers`)
+            .eq('id', info.cleanId)
+            .single();
+        if (error || !data) return;
+        await supabase
+            .from(info.table)
+            .update({
+                [field]: (parseFloat(data[field] || 0)) + parseFloat(votePower),
+                viewers: (parseFloat(data.viewers || 0)) + 1
+            })
+            .eq('id', info.cleanId);
+    };
+
+    await addVote(winnerInfo, 'wins');
+    await addVote(loserInfo, 'loses');
+}
+
 async function updateHeroStatsAsync(winnerId, loserId, votePower = 1) {
     try {
-        console.log('=== UPDATE STATS START ===');
-        console.log('Raw inputs:', { winnerId, loserId, votePower });
-        
-        // ПРОСТАЯ ФУНКЦИЯ ОПРЕДЕЛЕНИЯ ИСТОЧНИКА ПО ПРЕФИКСУ
-        const findHeroSource = (heroId) => {
-            // Для мемов
-            if (heroId.startsWith('meme_')) {
-                return {
-                    table: 'Memes_Table',
-                    isMeme: true,
-                    cleanId: heroId.replace('meme_', '')
-                };
-            }
-            
-            // Для других таблиц - ищем по префиксам
-            for (const [tableName, prefix] of tablePrefixes) {
-                if (heroId.startsWith(prefix)) {
-                    return {
-                        table: tableName,
-                        isMeme: false,
-                        cleanId: heroId.replace(prefix, '')
-                    };
-                }
-            }
-            
-            // Если префикс не найден, пробуем найти в текущих героях
-            const heroInCurrent = [...currentHeroes, ...allHeroes].find(h => h.id === heroId);
-            if (heroInCurrent) {
-                return {
-                    table: heroInCurrent.source_table,
-                    isMeme: heroInCurrent.isMeme || false,
-                    cleanId: heroInCurrent.originalId || heroInCurrent.id
-                };
-            }
-            
-            // Fallback
-            console.warn(`Could not determine table for ID: ${heroId}, using Heroes_Table`);
-            return {
-                table: 'Heroes_Table',
-                isMeme: false,
-                cleanId: heroId
-            };
-        };
-
         const winnerInfo = findHeroSource(winnerId);
         const loserInfo = findHeroSource(loserId);
+        const { data, error } = await supabase.rpc('apply_hero_vote', {
+            winner_table: winnerInfo.table,
+            winner_id: String(winnerInfo.cleanId),
+            loser_table: loserInfo.table,
+            loser_id: String(loserInfo.cleanId),
+            vote_power: votePower
+        });
 
-        console.log('Winner info:', winnerInfo);
-        console.log('Loser info:', loserInfo);
+        if (!error && data === true) return;
 
-        // ОБНОВЛЯЕМ ПОБЕДИТЕЛЯ (ВСЕГДА выбранный герой)
-        if (winnerInfo.isMeme) {
-            // ОБНОВЛЯЕМ МЕМ-ПОБЕДИТЕЛЬ
-            console.log('Updating winner MEME:', winnerInfo.cleanId);
-            
-            const { data: winnerData, error: winnerFetchError } = await supabase
-                .from('Memes_Table')
-                .select('wins, loses, viewers')
-                .eq('id', winnerInfo.cleanId)
-                .single();
-            
-            if (winnerFetchError) {
-                console.error('Error fetching winner meme:', winnerFetchError);
-            } else {
-                console.log('Winner meme current stats:', winnerData);
-                
-                const { error: winnerError } = await supabase
-                    .from('Memes_Table')
-                    .update({ 
-                        wins: (parseFloat(winnerData.wins || 0)) + parseFloat(votePower),
-                        viewers: (parseFloat(winnerData.viewers || 0)) + 1
-                    })
-                    .eq('id', winnerInfo.cleanId);
-                
-                if (winnerError) {
-                    console.error('Error updating winner meme:', winnerError);
-                } else {
-                    console.log('✅ Successfully updated winner meme');
-                }
-            }
-        } else {
-            // ОБНОВЛЯЕМ ГЕРОЯ-ПОБЕДИТЕЛЯ ИЗ ЛЮБОЙ ТАБЛИЦЫ
-            console.log(`Updating winner HERO from ${winnerInfo.table}:`, winnerInfo.cleanId);
-            
-            const { data: winnerData, error: winnerFetchError } = await supabase
-                .from(winnerInfo.table)
-                .select('wins, viewers')
-                .eq('id', winnerInfo.cleanId)
-                .single();
-            
-            if (winnerFetchError) {
-                console.error(`Error fetching winner from ${winnerInfo.table}:`, winnerFetchError);
-            } else {
-                console.log(`Winner from ${winnerInfo.table} current stats:`, winnerData);
-                
-                const { error: winnerError } = await supabase
-                    .from(winnerInfo.table)
-                    .update({ 
-                        wins: (parseFloat(winnerData.wins || 0)) + parseFloat(votePower),
-                        viewers: (parseFloat(winnerData.viewers || 0)) + 1
-                    })
-                    .eq('id', winnerInfo.cleanId);
-                
-                if (winnerError) {
-                    console.error(`Error updating winner in ${winnerInfo.table}:`, winnerError);
-                } else {
-                    console.log(`✅ Successfully updated winner in ${winnerInfo.table}`);
-                }
-            }
+        const missingFunction = error && (
+            error.code === 'PGRST202' ||
+            /apply_hero_vote/i.test(error.message || '')
+        );
+        if (missingFunction) {
+            await updateHeroStatsFallback(winnerInfo, loserInfo, votePower);
         }
-
-        // ОБНОВЛЯЕМ ПРОИГРАВШЕГО (ВСЕГДА невыбранный герой)
-        if (loserInfo.isMeme) {
-            // ОБНОВЛЯЕМ МЕМ-ПРОИГРАВШЕГО
-            console.log('Updating loser MEME:', loserInfo.cleanId);
-            
-            const { data: loserData, error: loserFetchError } = await supabase
-                .from('Memes_Table')
-                .select('wins, loses, viewers')
-                .eq('id', loserInfo.cleanId)
-                .single();
-            
-            if (loserFetchError) {
-                console.error('Error fetching loser meme:', loserFetchError);
-            } else {
-                console.log('Loser meme current stats:', loserData);
-                
-                const { error: loserError } = await supabase
-                    .from('Memes_Table')
-                    .update({ 
-                        loses: (parseFloat(loserData.loses || 0)) + parseFloat(votePower),
-                        viewers: (parseFloat(loserData.viewers || 0)) + 1
-                    })
-                    .eq('id', loserInfo.cleanId);
-                
-                if (loserError) {
-                    console.error('Error updating loser meme:', loserError);
-                } else {
-                    console.log('✅ Successfully updated loser meme');
-                }
-            }
-        } else {
-            // ОБНОВЛЯЕМ ГЕРОЯ-ПРОИГРАВШЕГО ИЗ ЛЮБОЙ ТАБЛИЦЫ
-            console.log(`Updating loser HERO from ${loserInfo.table}:`, loserInfo.cleanId);
-            
-            const { data: loserData, error: loserFetchError } = await supabase
-                .from(loserInfo.table)
-                .select('loses, viewers')
-                .eq('id', loserInfo.cleanId)
-                .single();
-            
-            if (loserFetchError) {
-                console.error(`Error fetching loser from ${loserInfo.table}:`, loserFetchError);
-            } else {
-                console.log(`Loser from ${loserInfo.table} current stats:`, loserData);
-                
-                const { error: loserError } = await supabase
-                    .from(loserInfo.table)
-                    .update({ 
-                        loses: (parseFloat(loserData.loses || 0)) + parseFloat(votePower),
-                        viewers: (parseFloat(loserData.viewers || 0)) + 1
-                    })
-                    .eq('id', loserInfo.cleanId);
-                
-                if (loserError) {
-                    console.error(`Error updating loser in ${loserInfo.table}:`, loserError);
-                } else {
-                    console.log(`✅ Successfully updated loser in ${loserInfo.table}`);
-                }
-            }
-        }
-
-        console.log('=== UPDATE STATS COMPLETE ===');
-        
     } catch (error) {
-        console.error("❌ Critical error in updateHeroStatsAsync:", error);
+        console.error('Vote save failed:', error);
     }
+}
+
+let ratingsRefresh = null;
+
+function applyFreshRatings(ratingById) {
+    const patch = (hero) => {
+        if (hero && ratingById.has(hero.id)) hero.rating = ratingById.get(hero.id);
+    };
+
+    allHeroes.forEach(patch);
+    allMemes.forEach(meme => {
+        const memeId = `meme_${meme.id}`;
+        if (ratingById.has(memeId)) meme.rating = ratingById.get(memeId);
+    });
+    if (window.shuffledHeroes) window.shuffledHeroes.forEach(patch);
+    currentHeroes.forEach(patch);
+    nextHeroes.forEach(patch);
+}
+
+async function refreshRatings() {
+    const ratingById = new Map();
+    const heroTables = enabledTables.filter(tableName => tableName !== 'Memes_Table');
+
+    await Promise.all(heroTables.map(async (tableName) => {
+        const prefix = tablePrefixes.get(tableName) || 'def_';
+        const { data, error } = await supabase
+            .from(tableName)
+            .select('id, rating');
+        if (error || !data) return;
+        data.forEach(row => ratingById.set(`${prefix}${row.id}`, row.rating));
+    }));
+
+    if (memeSettings.enabled || enabledTables.includes('Memes_Table')) {
+        const { data, error } = await supabase
+            .from('Memes_Table')
+            .select('id, rating');
+        if (!error && data) {
+            data.forEach(row => ratingById.set(`meme_${row.id}`, row.rating));
+        }
+    }
+
+    if (ratingById.size > 0) applyFreshRatings(ratingById);
+}
+
+function refreshRatingsSoon() {
+    ratingsRefresh = refreshRatings().catch(() => {});
+    return ratingsRefresh;
 }
 
 function smokeSpriteUrl(kind) {
@@ -2486,6 +2333,7 @@ function gameOver() {
     saveGameStats('game_over');
     
     playHaptic('game_over');
+    refreshRatingsSoon();
     const token = roundToken;
     AnimationManager.setTimeout(() => {
         if (token !== roundToken || gameActive) return;
@@ -2539,14 +2387,13 @@ function resetGame() {
 
     const startRound = () => {
         if (token !== roundToken) return;
-        checkMemeStructure();
         updateUI();
         displayHeroes();
     };
 
-    // Герои уже в памяти: новую игру начинаем сразу, без повторной долгой загрузки
+    // Герои уже в памяти: жизни показываем сразу, рейтинги обновляем перед новой парой
     if (allHeroes.length >= 2) {
-        startRound();
+        refreshRatingsSoon().then(startRound);
         return;
     }
     
