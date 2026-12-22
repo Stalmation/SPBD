@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPBD — цвет фона</title>
+    <script src="theme.js?v=4"></script>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: radial-gradient(circle at center, var(--bg-1) 0%, var(--bg-2) 100%);
+            color: #111;
+        }
+        main {
+            width: min(420px, calc(100% - 32px));
+            margin: 32px auto;
+            padding: 20px;
+            background: #fff;
+            border: 3px solid #000;
+            box-shadow: -3px 3px 0 #000;
+        }
+        label { display: block; margin: 12px 0 6px; font-weight: bold; }
+        input, select, button { width: 100%; box-sizing: border-box; font-size: 16px; padding: 8px; }
+        input[type="color"] { height: 42px; padding: 4px; }
+        button { margin-top: 16px; cursor: pointer; }
+        #status { margin-top: 12px; min-height: 1.2em; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Цвет фона</h1>
+        <label for="username">Логин</label>
+        <input id="username" autocomplete="username">
+        <label for="password">Пароль</label>
+        <input id="password" type="password" autocomplete="current-password">
+        <label for="mode">Режим</label>
+        <select id="mode">
+            <option value="auto">Автоматически по времени года</option>
+            <option value="manual">Свой цвет</option>
+        </select>
+        <label for="bg1">Цвет центра</label>
+        <input id="bg1" type="color" value="#ff8f00">
+        <label for="bg2">Цвет края</label>
+        <input id="bg2" type="color" value="#ff5f00">
+        <button id="save" type="button">Сохранить</button>
+        <div id="status"></div>
+    </main>
+    <script>
+        const statusEl = document.getElementById('status');
+        document.getElementById('save').addEventListener('click', async function () {
+            statusEl.textContent = 'Сохраняю...';
+            try {
+                const response = await fetch(window.SPBDTheme.supabaseUrl + '/rest/v1/rpc/save_theme_settings', {
+                    method: 'POST',
+                    headers: {
+                        apikey: window.SPBDTheme.supabaseKey,
+                        Authorization: 'Bearer ' + window.SPBDTheme.supabaseKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username_input: document.getElementById('username').value,
+                        password_input: document.getElementById('password').value,
+                        mode_input: document.getElementById('mode').value,
+                        bg1_input: document.getElementById('bg1').value,
+                        bg2_input: document.getElementById('bg2').value
+                    })
+                });
+                const ok = await response.json();
+                if (!response.ok || ok !== true) {
+                    statusEl.textContent = 'Не сохранилось. Проверьте логин и пароль.';
+                    return;
+                }
+                statusEl.textContent = 'Сохранено. Обновите игру.';
+                window.SPBDTheme.loadTheme();
+            } catch (error) {
+                statusEl.textContent = 'Ошибка сохранения.';
+            }
+        });
+        window.SPBDTheme.loadTheme().then(function () {
+            fetch(window.SPBDTheme.supabaseUrl + '/rest/v1/theme_settings?select=setting_key,setting_value', {
+                headers: {
+                    apikey: window.SPBDTheme.supabaseKey,
+                    Authorization: 'Bearer ' + window.SPBDTheme.supabaseKey
+                }
+            }).then(function (response) { return response.json(); }).then(function (rows) {
+                const map = {};
+                (rows || []).forEach(function (row) { map[row.setting_key] = row.setting_value; });
+                if (map.theme_mode) document.getElementById('mode').value = map.theme_mode;
+                if (map.theme_bg_1) document.getElementById('bg1').value = map.theme_bg_1;
+                if (map.theme_bg_2) document.getElementById('bg2').value = map.theme_bg_2;
+            }).catch(function () {});
+        });
+    </script>
+</body>
+</html>

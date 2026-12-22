@@ -2,31 +2,47 @@
 :root {
     --bg-1: #ff8f00;
     --bg-2: #ff5f00;
-    --season-hue: 0deg;
+    --dot: rgba(255, 64, 0, 0.6);
+    --tile-hue: 0deg;
+    --select: #ffd700;
+    --select-glow: rgba(255, 215, 0, 0.6);
+    --name-hi: #fff8c4;
 }
 
 html[data-season="autumn"] {
     --bg-1: #ff8f00;
     --bg-2: #ff5f00;
-    --season-hue: 0deg;
+    --dot: rgba(255, 64, 0, 0.6);
+    --select: #ffd700;
+    --select-glow: rgba(255, 215, 0, 0.6);
+    --name-hi: #fff8c4;
 }
 
 html[data-season="winter"] {
     --bg-1: #0095ff;
-    --bg-2: #00c5ff;
-    --season-hue: 171deg;
+    --bg-2: #0080dc;
+    --dot: rgba(0, 120, 220, 0.6);
+    --select: #82d3ff;
+    --select-glow: rgba(130, 211, 255, 0.6);
+    --name-hi: #e5f6ff;
 }
 
 html[data-season="spring"] {
     --bg-1: #00ff15;
-    --bg-2: #1bff00;
-    --season-hue: 91deg;
+    --bg-2: #00dc12;
+    --dot: rgba(0, 150, 40, 0.6);
+    --select: #c8ff7a;
+    --select-glow: rgba(200, 255, 122, 0.6);
+    --name-hi: #eaffd6;
 }
 
 html[data-season="summer"] {
     --bg-1: #ffd500;
     --bg-2: #ffa500;
-    --season-hue: 16deg;
+    --dot: rgba(220, 140, 0, 0.6);
+    --select: #fff1a3;
+    --select-glow: rgba(255, 241, 163, 0.6);
+    --name-hi: #fff8d0;
 }
 
 * {
@@ -46,6 +62,10 @@ html, body {
     transition: none !important;
 }
 
+html {
+    background: radial-gradient(circle at center, var(--bg-1) 0%, var(--bg-2) 100%);
+}
+
 /* Улучшение для Telegram WebApp */
 .tg-webapp {
     height: 100vh !important;
@@ -54,7 +74,7 @@ html, body {
 
 body {
     font-family: 'Arial', 'Helvetica', sans-serif;
-    background: radial-gradient(circle at center, var(--bg-1) 0%, var(--bg-2) 100%);
+    background: transparent;
     color: var(--bg-1);
     min-height: 100vh;
     position: fixed;
@@ -76,7 +96,7 @@ body {
         top: 0;
         left: 0;
         overflow: hidden;
-        background: radial-gradient(circle at center, var(--bg-1) 0%, var(--bg-2) 100%);
+        background: transparent;
     }
 }
 
@@ -95,7 +115,7 @@ body::before {
     z-index: -1;
     background-size: 50%;
     background-position: 0% 0%;
-    filter: hue-rotate(var(--season-hue));
+    filter: hue-rotate(var(--tile-hue));
 
     @media (max-width: 1024px) { background-size: 70%; }
     @media (max-width: 768px) { background-size: 90%; }
@@ -124,11 +144,11 @@ body::after {
     pointer-events: none;
     z-index: -1;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' fill='rgba(255,64,0,0.6)'><circle cx='2' cy='2' r='2'/><circle cx='6' cy='6' r='2'/></svg>");
+    background-color: transparent;
     background-size: 5px 5px;
     background-repeat: repeat;
     mask: radial-gradient(ellipse 50% 70% at center, transparent 40%, black 70%);
     -webkit-mask: radial-gradient(ellipse 50% 70% at center, transparent 70%, black 100%);
-    filter: hue-rotate(var(--season-hue));
 }
 
 .container {
@@ -327,14 +347,14 @@ body::after {
 }
 
 .hero-complete-container.selected .hero-card {
-    border: 3px solid #ffd700 !important;
-    box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+    border: 3px solid var(--select) !important;
+    box-shadow: 0 0 20px var(--select-glow) !important;
     transition: border-color 0.0s ease-out 0.0s, box-shadow 0.1s ease-out 0.2s;
 }
 
 .hero-complete-container.selected .hero-name-container {
-    border: 2px solid #ffd700 !important;
-    background: linear-gradient(to bottom, #fff8c4 0%, #8caec5 100%);
+    border: 2px solid var(--select) !important;
+    background: linear-gradient(to bottom, var(--name-hi) 0%, #8caec5 100%) !important;
     transition: all 0.5s ease-out 0.2s;
 }
 

@@ -2,6 +2,7 @@
 
 
 function applySeasonTheme() {
+    if (window.SPBDTheme) return;
     const month = new Date().getMonth();
     let season = 'winter';
     if (month >= 2 && month <= 4) season = 'spring';
@@ -430,6 +431,9 @@ function initTelegram() {
         
         // ВСЕГДА расширяем на полный экран
         tg.expand();
+        if (tg.initData && typeof tg.requestFullscreen === 'function') {
+            try { tg.requestFullscreen(); } catch (error) {}
+        }
         
         // Добавляем класс для специфичных стилей
         document.body.classList.add('tg-webapp');
@@ -447,8 +451,9 @@ function initTelegram() {
         }, 100);
         
         tg.enableClosingConfirmation();
-        tg.setHeaderColor('#1a1a2e');
-        tg.setBackgroundColor('#1a1a2e');
+        const themeColor = (window.SPBD_THEME && window.SPBD_THEME.bg2) || '#ff5f00';
+        tg.setHeaderColor(themeColor);
+        tg.setBackgroundColor(themeColor);
         tg.BackButton.hide();
         
         tg.onEvent('viewportChanged', (data) => {

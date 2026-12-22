@@ -2,20 +2,23 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Super Power Beat Down</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="theme.js?v=4"></script>
+    <link rel="stylesheet" href="styles.css?v=17">
     <style>
         html, body {
             margin: 0;
             width: 100%;
             height: 100%;
+            height: 100dvh;
             overflow: hidden;
-            background: radial-gradient(circle at center, #ff8f00 0%, #ff5f00 100%);
         }
-        html[data-season="winter"] body { background: radial-gradient(circle at center, #0095ff 0%, #00c5ff 100%); }
-        html[data-season="spring"] body { background: radial-gradient(circle at center, #00ff15 0%, #1bff00 100%); }
-        html[data-season="summer"] body { background: radial-gradient(circle at center, #ffd500 0%, #ffa500 100%); }
         #etalon-frame {
             position: absolute;
             left: 0;
@@ -25,27 +28,26 @@
             border: 0;
             transform-origin: 0 0;
             background: transparent;
+            z-index: 1;
+        }
+        .comic-dots-overlay {
+            z-index: 0;
+        }
+        body::before {
+            background-size: var(--shell-tile, 50%);
         }
     </style>
 </head>
 <body>
-    <iframe id="etalon-frame" src="game.html" title="Super Power Beat Down" allow="autoplay"></iframe>
-    <script>
-        (function () {
-            const month = new Date().getMonth();
-            let season = 'winter';
-            if (month >= 2 && month <= 4) season = 'spring';
-            else if (month >= 5 && month <= 7) season = 'summer';
-            else if (month >= 8 && month <= 10) season = 'autumn';
-            document.documentElement.dataset.season = season;
-        })();
-    </script>
+    <iframe id="etalon-frame" src="game.html?v=4" title="Super Power Beat Down" allow="autoplay; fullscreen"></iframe>
+    <div class="comic-dots-overlay"></div>
     <script>
         // Эталон — окно Firefox, в котором снята игра: 2560x928.
         // Прямоугольник боя внутри этого окна измерен по живой вёрстке.
         const ETALON_W = 2560;
         const ETALON_H = 928;
-        const RECT = { x: 1001.59, y: 10, w: 556.8, h: 835.19 };
+        const RECT = { x: 996.59, y: 29.09, w: 561.8, h: 847.86 };
+        const FRAME = 16;
 
         function viewportSize() {
             const view = window.visualViewport;
@@ -53,6 +55,11 @@
                 w: view ? view.width : window.innerWidth,
                 h: view ? view.height : window.innerHeight
             };
+        }
+
+        function paintShellTile(scale) {
+            const tile = scale ? Math.max(80, 1280 * scale) : null;
+            document.documentElement.style.setProperty('--shell-tile', tile ? tile + 'px' : '50%');
         }
 
         function fitEtalonRectangle() {
@@ -64,23 +71,58 @@
                 frame.style.left = '0px';
                 frame.style.top = '0px';
                 frame.style.transform = 'none';
+                paintShellTile(1);
                 return;
             }
 
-            const scale = Math.min(1, view.w / RECT.w, view.h / RECT.h);
+            const availW = Math.max(1, view.w - FRAME * 2);
+            const availH = Math.max(1, view.h - FRAME * 2);
+            const scale = Math.min(availW / RECT.w, availH / RECT.h);
             const rectCenterX = RECT.x + RECT.w / 2;
             const rectCenterY = RECT.y + RECT.h / 2;
             frame.style.transform = 'scale(' + scale + ')';
             frame.style.left = (view.w / 2 - rectCenterX * scale) + 'px';
             frame.style.top = (view.h / 2 - rectCenterY * scale) + 'px';
+            paintShellTile(scale);
+        }
+
+        function initTelegramShell() {
+            if (!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData)) return;
+            const tg = Telegram.WebApp;
+            try {
+                tg.ready();
+                tg.expand();
+                if (typeof tg.requestFullscreen === 'function') tg.requestFullscreen();
+                if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
+                tg.BackButton.hide();
+                const color = (window.SPBD_THEME && window.SPBD_THEME.bg2) || getComputedStyle(document.documentElement).getPropertyValue('--bg-2').trim() || '#00c5ff';
+                tg.setHeaderColor(color);
+                tg.setBackgroundColor(color);
+                tg.onEvent('viewportChanged', function (data) {
+                    if (data && data.isStateStable && !tg.isExpanded) tg.expand();
+                });
+            } catch (error) {}
+        }
+
+        function enterBrowserFullscreen() {
+            if (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) return;
+            const root = document.documentElement;
+            const request = root.requestFullscreen || root.webkitRequestFullscreen;
+            if (!request || document.fullscreenElement || document.webkitFullscreenElement) return;
+            try {
+                const result = request.call(root);
+                if (result && typeof result.catch === 'function') result.catch(function () {});
+            } catch (error) {}
         }
 
         fitEtalonRectangle();
+        initTelegramShell();
         window.addEventListener('resize', fitEtalonRectangle);
         window.addEventListener('orientationchange', fitEtalonRectangle);
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', fitEtalonRectangle);
         }
+        window.addEventListener('pointerdown', enterBrowserFullscreen, { once: true });
     </script>
 </body>
 </html>
