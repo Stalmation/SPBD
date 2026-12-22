@@ -337,10 +337,22 @@
 .universal-popup p,
 .popup-rules-text p,
 .popup-disclaimer-text p,
-.popup-rights-notice p,
-.popup-stat-item {
+.popup-rights-notice p {
     font-size: 16px !important;
     line-height: 1.35 !important;
+}
+
+.popup-stats-container .popup-stat-item {
+    font-size: 28px !important;
+    line-height: 1.15 !important;
+    margin: 12px 0 !important;
+    white-space: nowrap;
+    gap: 16px;
+}
+
+.popup-stats-container .popup-stat-label,
+.popup-stats-container .popup-stat-value {
+    white-space: nowrap;
 }
 
 .popup-rules-content,

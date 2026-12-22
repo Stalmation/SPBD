@@ -7,6 +7,7 @@
     <title>Super Power Beat Down</title>
     <script>
         if (window.parent === window) location.replace('index.html');
+        else document.documentElement.classList.add('in-shell');
     </script>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -27,8 +28,19 @@
         })();
     </script>
     <script src="theme.js?v=4"></script>
-    <link rel="stylesheet" href="styles.css?v=20">
-    <link rel="stylesheet" href="styles_pop_up.css?v=4">
+    <link rel="stylesheet" href="styles.css?v=21">
+    <link rel="stylesheet" href="styles_pop_up.css?v=5">
+    <style>
+        html.in-shell,
+        html.in-shell body {
+            background: transparent !important;
+        }
+        html.in-shell body::before,
+        html.in-shell body::after,
+        html.in-shell .comic-dots-overlay {
+            display: none !important;
+        }
+    </style>
     <link rel="preconnect" href="https://xwtcasfvetisjaiijtsj.supabase.co">
     <link rel="dns-prefetch" href="https://xwtcasfvetisjaiijtsj.supabase.co">
     <script src="texts.js?v=1"></script>
@@ -170,7 +182,7 @@
 
     <script src="supabase.min.js"></script>
     <script src="audio.js?v=5"></script>
-    <script src="app.js?v=51"></script>
+    <script src="app.js?v=52"></script>
     <div class="comic-dots-overlay"></div>
     <div id="score-emitter" class="score-emitter"></div>
 </body>

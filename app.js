@@ -1213,15 +1213,69 @@ async function loadEnabledTables() {
 
 
 
+function tellShell(type) {
+    if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: type }, '*');
+    }
+}
+
+function preloadImage(url) {
+    if (!url) return Promise.resolve();
+    return new Promise(function (resolve) {
+        const image = new Image();
+        image.onload = resolve;
+        image.onerror = resolve;
+        image.src = url;
+    });
+}
+
+function preloadHeroPair(pair) {
+    if (!pair) return Promise.resolve();
+    return Promise.all(pair.flatMap(function (hero) {
+        return [preloadImage(hero.image_url), preloadImage(hero.logo_url)];
+    }));
+}
+
+function hideHeroPair() {
+    [1, 2].forEach(function (heroNum) {
+        const img = document.getElementById('hero' + heroNum + '-img');
+        const name = document.getElementById('hero' + heroNum + '-name');
+        const publisher = document.getElementById('hero' + heroNum + '-publisher');
+        const alignment = document.getElementById('hero' + heroNum + '-alignment');
+        if (img) img.style.visibility = 'hidden';
+        if (name) name.textContent = '';
+        if (publisher) publisher.innerHTML = '';
+        if (alignment) alignment.innerHTML = '';
+    });
+}
+
+let preparedGame = null;
+let prepareGamePromise = null;
+
+function prepareNextGame() {
+    prepareGamePromise = (async function () {
+        await refreshRatings();
+        window.shuffledHeroes = null;
+        window.currentHeroIndex = 0;
+        window.initialShuffleDone = false;
+        const first = getRandomHeroes();
+        const deck = window.shuffledHeroes;
+        const index = window.currentHeroIndex;
+        const upcoming = deck && deck.length > index + 1 ? [deck[index], deck[index + 1]] : null;
+        await Promise.all([preloadHeroPair(first), preloadHeroPair(upcoming)]);
+        preparedGame = { deck: deck, index: index, first: first };
+    })().catch(function () {
+        preparedGame = null;
+    });
+    return prepareGamePromise;
+}
+
 // Preload next pair
 function preloadNextPair() {
     const nextPair = getRandomHeroes();
     if (!nextPair) return;
     nextHeroes = nextPair;
-    nextPair.forEach(hero => {
-        if (hero.image_url) new Image().src = hero.image_url;
-        if (hero.logo_url) new Image().src = hero.logo_url;
-    });
+    preloadHeroPair(nextPair);
 }
 
 // Hide all overlays
@@ -1410,7 +1464,10 @@ function displayHeroes() {
         
         
         // Set hero image
-        if (imgElement) imgElement.src = hero.image_url;
+        if (imgElement) {
+            imgElement.src = hero.image_url;
+            imgElement.style.visibility = 'visible';
+        }
 
         
 
@@ -1516,7 +1573,6 @@ function displayHeroes() {
 let firstPairAnnounced = false;
 
 function announcePairReady() {
-    if (firstPairAnnounced) return;
     const images = [
         document.getElementById('hero1-img'),
         document.getElementById('hero2-img')
@@ -1530,11 +1586,9 @@ function announcePairReady() {
         });
     });
     Promise.all(waits).then(function () {
+        tellShell('spbd-ready');
         if (firstPairAnnounced) return;
         firstPairAnnounced = true;
-        if (window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: 'spbd-ready' }, '*');
-        }
         if (window.SPBDAudio) window.SPBDAudio.play('ready');
     });
 }
@@ -2333,7 +2387,7 @@ function gameOver() {
     saveGameStats('game_over');
     
     playHaptic('game_over');
-    refreshRatingsSoon();
+    prepareNextGame();
     const token = roundToken;
     AnimationManager.setTimeout(() => {
         if (token !== roundToken || gameActive) return;
@@ -2384,6 +2438,7 @@ function resetGame() {
     const scoreElement = document.getElementById('player-score');
     if (scoreElement) scoreElement.textContent = '0';
     updateLivesDisplay();
+    hideHeroPair();
 
     const startRound = () => {
         if (token !== roundToken) return;
@@ -2391,9 +2446,32 @@ function resetGame() {
         displayHeroes();
     };
 
-    // Герои уже в памяти: жизни показываем сразу, рейтинги обновляем перед новой парой
+    const startPreparedGame = () => {
+        if (token !== roundToken) return;
+        if (preparedGame && preparedGame.first && preparedGame.deck) {
+            window.shuffledHeroes = preparedGame.deck;
+            window.currentHeroIndex = preparedGame.index;
+            window.initialShuffleDone = true;
+            nextHeroes = preparedGame.first;
+            preparedGame = null;
+            prepareGamePromise = null;
+            startRound();
+            return true;
+        }
+        return false;
+    };
+
+    // Герои уже в памяти: старую пару прячем сразу, новую берём из предзагрузки
     if (allHeroes.length >= 2) {
-        refreshRatingsSoon().then(startRound);
+        if (startPreparedGame()) return;
+        tellShell('spbd-loading');
+        const waiting = prepareGamePromise || refreshRatingsSoon();
+        waiting.then(function () {
+            if (token !== roundToken) return;
+            if (!startPreparedGame()) {
+                refreshRatingsSoon().then(startRound);
+            }
+        });
         return;
     }
     
