@@ -87,7 +87,7 @@
 /* УЛУЧШЕННЫЕ СТИЛИ ЗАГОЛОВКОВ */
 .universal-popup h2 {
     color: #ffd700 !important;
-    font-family: 'Comic Sans MS', 'Comic Sans', 'Arial Rounded MT Bold', 'Arial', sans-serif !important;
+    font-family: 'Comic Sans MS', 'SPBD Comic', 'Comic Sans', 'Arial Rounded MT Bold', 'Arial', sans-serif !important;
     font-size: clamp(28px, 6vw, 36px) !important;
     font-weight: bold !important;
     text-shadow: 

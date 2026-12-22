@@ -1,4 +1,20 @@
 /* styles.css */
+@font-face {
+    font-family: 'SPBD Comic';
+    src: url('fonts/ComicNeue-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SPBD Comic';
+    src: url('fonts/ComicNeue-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     --bg-1: #ff8f00;
     --bg-2: #ff5f00;
@@ -195,7 +211,7 @@ body::after {
     position: relative;
     display: flex;
     justify-content: space-between;
-    font-family: 'Comic Sans MS', 'Comic Sans', 'Arial Rounded MT Bold', 'Arial', sans-serif;
+    font-family: 'Comic Sans MS', 'SPBD Comic', 'Comic Sans', 'Arial Rounded MT Bold', 'Arial', sans-serif;
     font-size: clamp(32px, 12vw, 85px);
     color: #fff;
     align-items: center;
@@ -457,7 +473,7 @@ body::after {
 }
 
 .hero-name-text {
-    font-family: 'Comic Sans MS', 'Comic Sans', 'Arial Rounded MT Bold', 'Arial', sans-serif !important;
+    font-family: 'Comic Sans MS', 'SPBD Comic', 'Comic Sans', 'Arial Rounded MT Bold', 'Arial', sans-serif !important;
     color: #000000;
     font-weight: 400;
     text-align: center;
@@ -875,6 +891,10 @@ body::after {
 
 .smoke-effect.show { opacity: 1; transform: translate(-50%, -50%) scale(0.7); }
 
+html.weak-phone .smoke-effect {
+    filter: none;
+}
+
 /* Попапы */
 .popup-content {
     background: linear-gradient(145deg, #2a2a4a, #1c1c34);
@@ -1170,7 +1190,7 @@ body::after {
 
 .score-particle {
     position: absolute;
-    font-family: 'Comic Sans MS', 'Comic Sans', 'Arial Rounded MT Bold', 'Arial', sans-serif;
+    font-family: 'Comic Sans MS', 'SPBD Comic', 'Comic Sans', 'Arial Rounded MT Bold', 'Arial', sans-serif;
     font-size: 28px;
     font-weight: bold;
     color: #ffffff;

@@ -1673,12 +1673,12 @@ async function vote(heroNumber) {
     // Анимация с текущей силой голоса
     AnimationManager.setTimeout(() => {
         if (userMadeRightChoice) {
-            playSmokeAnimation(`hero${heroNumber}-blue-smoke`, "https://xwtcasfvetisjaiijtsj.supabase.co/storage/v1/object/public/Heroes/Sprites/BlueSMoke256.webp");
-            playSmokeAnimation(`hero${heroNumber === 1 ? 2 : 1}-gray-smoke`, "https://xwtcasfvetisjaiijtsj.supabase.co/storage/v1/object/public/Heroes/Sprites/RedSmoke256.webp");
+            playSmokeAnimation(`hero${heroNumber}-blue-smoke`, smokeSpriteUrl('blue'));
+            playSmokeAnimation(`hero${heroNumber === 1 ? 2 : 1}-gray-smoke`, smokeSpriteUrl('red'));
             playHaptic('correct');
         } else {
-            playSmokeAnimation(`hero${heroNumber}-gray-smoke`, "https://xwtcasfvetisjaiijtsj.supabase.co/storage/v1/object/public/Heroes/Sprites/RedSmoke256.webp");
-            playSmokeAnimation(`hero${heroNumber === 1 ? 2 : 1}-blue-smoke`, "https://xwtcasfvetisjaiijtsj.supabase.co/storage/v1/object/public/Heroes/Sprites/BlueSMoke256.webp");
+            playSmokeAnimation(`hero${heroNumber}-gray-smoke`, smokeSpriteUrl('red'));
+            playSmokeAnimation(`hero${heroNumber === 1 ? 2 : 1}-blue-smoke`, smokeSpriteUrl('blue'));
             playHaptic('wrong');
         }
     }, 0);
@@ -2147,6 +2147,27 @@ async function updateHeroStatsAsync(winnerId, loserId, votePower = 1) {
     }
 }
 
+function smokeSpriteUrl(kind) {
+    const weak = document.documentElement.classList.contains('weak-phone');
+    if (kind === 'blue') {
+        return weak
+            ? 'sprites/BlueSmoke128.webp'
+            : 'https://xwtcasfvetisjaiijtsj.supabase.co/storage/v1/object/public/Heroes/Sprites/BlueSMoke256.webp';
+    }
+    return weak
+        ? 'sprites/RedSmoke128.webp'
+        : 'https://xwtcasfvetisjaiijtsj.supabase.co/storage/v1/object/public/Heroes/Sprites/RedSmoke256.webp';
+}
+
+function preloadSmokeSprites() {
+    ['blue', 'red'].forEach(function (kind) {
+        const image = new Image();
+        image.decoding = 'async';
+        image.src = smokeSpriteUrl(kind);
+        if (image.decode) image.decode().catch(function () {});
+    });
+}
+
 // Оптимизированная анимация дыма с использованием CSS анимаций
 function playSmokeAnimation(elementId, spriteUrl) {
     const el = document.getElementById(elementId);
@@ -2473,6 +2494,7 @@ function resetGame() {
 /// Обновите обработчик DOMContentLoaded
 document.addEventListener("DOMContentLoaded", function() {
     initTelegram();
+    preloadSmokeSprites();
 
     calculateVotePower();
     

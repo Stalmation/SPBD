@@ -7,9 +7,27 @@
     <title>Super Power Beat Down</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+        (function () {
+            var width = window.innerWidth;
+            var height = window.innerHeight;
+            try {
+                if (window.parent && window.parent !== window) {
+                    width = window.parent.innerWidth;
+                    height = window.parent.innerHeight;
+                }
+            } catch (error) {}
+            var memory = navigator.deviceMemory || 8;
+            if (Math.min(width, height) <= 500 || memory <= 3) {
+                document.documentElement.classList.add('weak-phone');
+            }
+        })();
+    </script>
     <script src="theme.js?v=4"></script>
-    <link rel="stylesheet" href="styles.css?v=17">
-    <link rel="stylesheet" href="styles_pop_up.css?v=1">
+    <link rel="preload" href="fonts/ComicNeue-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/ComicNeue-Bold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css?v=18">
+    <link rel="stylesheet" href="styles_pop_up.css?v=2">
     <link rel="preconnect" href="https://xwtcasfvetisjaiijtsj.supabase.co">
     <link rel="dns-prefetch" href="https://xwtcasfvetisjaiijtsj.supabase.co">
     <script src="texts.js?v=1"></script>
@@ -150,7 +168,7 @@
     </div>
 
     <script src="supabase.min.js"></script>
-    <script src="app.js?v=47"></script>
+    <script src="app.js?v=48"></script>
     <div class="comic-dots-overlay"></div>
     <div id="score-emitter" class="score-emitter"></div>
 </body>
