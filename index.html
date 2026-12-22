@@ -77,23 +77,10 @@
         }
         .boot-text { font-size: 16px; }
         @keyframes bootSpin { to { transform: rotate(360deg); } }
-        #sound-toggle {
-            position: fixed;
-            right: 10px;
-            bottom: 10px;
-            z-index: 21;
-            width: 42px;
-            height: 42px;
-            border: 2px solid #000;
-            background: rgba(0, 0, 0, 0.45);
-            color: #fff;
-            font-size: 20px;
-            cursor: pointer;
-        }
     </style>
 </head>
 <body>
-    <iframe id="etalon-frame" src="game.html?v=7" title="Super Power Beat Down" allow="autoplay; fullscreen"></iframe>
+    <iframe id="etalon-frame" src="game.html?v=8" title="Super Power Beat Down" allow="autoplay; fullscreen"></iframe>
     <div class="comic-dots-overlay"></div>
     <div id="boot-loader">
         <div class="boot-card">
@@ -102,7 +89,6 @@
             <div class="boot-text">Loading</div>
         </div>
     </div>
-    <button id="sound-toggle" type="button" aria-label="Sound">♪</button>
     <script>
         // Эталон — окно Firefox, в котором снята игра: 2560x928.
         // Прямоугольник боя внутри этого окна измерен по живой вёрстке.
@@ -197,13 +183,6 @@
             if (event.data && event.data.type === 'spbd-ready') hideBootLoader();
         });
         setTimeout(hideBootLoader, 20000);
-
-        document.getElementById('sound-toggle').addEventListener('click', function () {
-            const frame = document.getElementById('etalon-frame');
-            if (frame && frame.contentWindow) {
-                frame.contentWindow.postMessage({ type: 'spbd-toggle-sound' }, '*');
-            }
-        });
     </script>
 </body>
 </html>

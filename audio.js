@@ -5,7 +5,8 @@
     let musicGain = null;
     let musicTimer = null;
     let musicStep = 0;
-    let muted = localStorage.getItem('spbdMuted') === '1';
+    localStorage.removeItem('spbdMuted');
+    let muted = false;
     let lastGameOverAt = 0;
 
     function ensure() {
