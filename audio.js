@@ -75,25 +75,40 @@
     function scheduleMusic() {
         const ctx = ensure();
         if (!ctx || muted) return;
-        const chords = [
-            [392, 494, 587],
-            [349, 440, 523],
-            [330, 415, 494],
-            [294, 392, 466]
+        // Спокойная мажорная фраза: редкие ноты и паузы, повтор только через ~25 секунд.
+        const melody = [
+            329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 261.63, 0,
+            293.66, 329.63, 392.00, 329.63, 293.66, 261.63, 246.94, 0,
+            261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 0,
+            392.00, 440.00, 392.00, 329.63, 293.66, 329.63, 261.63, 0
         ];
-        const chord = chords[musicStep % chords.length];
-        const start = ctx.currentTime + 0.02;
-        chord.forEach(function (freq, index) {
-            tone(freq, 1.7, 'sine', 0.055 - index * 0.006, start, musicGain);
+        const pads = [
+            [196.00, 261.63],
+            [220.00, 329.63],
+            [174.61, 261.63],
+            [196.00, 293.66]
+        ];
+        const step = 0.78;
+        const start = ctx.currentTime + 0.05;
+        melody.forEach(function (freq, index) {
+            if (!freq) return;
+            const when = start + index * step;
+            tone(freq, 0.58, 'sine', 0.062, when, musicGain);
+            tone(freq * 2, 0.22, 'sine', 0.012, when, musicGain);
+        });
+        pads.forEach(function (pad, bar) {
+            const when = start + bar * 8 * step;
+            tone(pad[0], step * 7.2, 'sine', 0.024, when, musicGain);
+            tone(pad[1], step * 7.2, 'sine', 0.016, when, musicGain);
         });
         musicStep += 1;
+        musicTimer = setTimeout(scheduleMusic, melody.length * step * 1000 - 30);
     }
 
     function startMusic() {
         if (musicTimer || muted) return;
         ensure();
         scheduleMusic();
-        musicTimer = setInterval(scheduleMusic, 1800);
     }
 
     function setMuted(next) {
@@ -101,7 +116,7 @@
         localStorage.setItem('spbdMuted', muted ? '1' : '0');
         if (master) master.gain.value = muted ? 0 : 0.9;
         if (muted && musicTimer) {
-            clearInterval(musicTimer);
+            clearTimeout(musicTimer);
             musicTimer = null;
         } else if (!muted) {
             startMusic();
