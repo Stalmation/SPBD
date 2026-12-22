@@ -871,75 +871,67 @@ async function loadAllHeroes() {
         
         let allHeroesFromTables = [];
         
-        // Загружаем героев из всех включенных таблиц
-        for (const tableName of enabledTables) {
-            if (tableName === 'Memes_Table') continue;
-            
+        // Таблицы грузим параллельно, чтобы первая пара появлялась быстрее
+        const tableNames = enabledTables.filter(tableName => tableName !== 'Memes_Table');
+        const loadedTables = await Promise.all(tableNames.map(async (tableName) => {
             console.log(`Loading from table: ${tableName}`);
-            
             try {
                 const prefix = tablePrefixes.get(tableName) || 'def_';
-                
-                // ЗАПРАШИВАЕМ КОЛОНКУ popularity
-                let query = supabase
+                const { data, error } = await supabase
                     .from(tableName)
                     .select("id, name, image_url, image_urls, rating, good_bad, publisher, popularity");
-                
-                const { data, error } = await query;
-                    
+
                 if (error) {
-                    // Если ошибка из-за отсутствующей колонки popularity, пробуем без нее
                     if (error.code === '42703' && error.message.includes('popularity')) {
                         console.log(`Column popularity not found in ${tableName}, loading without it`);
                         const { data: dataWithoutPopularity, error: errorWithoutPopularity } = await supabase
                             .from(tableName)
                             .select("id, name, image_url, rating, good_bad, publisher");
-                            
+
                         if (errorWithoutPopularity) {
                             console.error(`Error loading from ${tableName} without popularity:`, errorWithoutPopularity);
-                            continue;
+                            return [];
                         }
-                        
+
                         if (dataWithoutPopularity && dataWithoutPopularity.length > 0) {
-                            const heroesWithSource = dataWithoutPopularity.map(hero => ({
+                            console.log(`✅ Loaded ${dataWithoutPopularity.length} heroes from ${tableName} (marked as unrated)`);
+                            return dataWithoutPopularity.map(hero => ({
                                 ...hero,
                                 source_table: tableName,
                                 id: `${prefix}${hero.id}`,
                                 originalId: hero.id,
                                 logo_url: getPublisherLogoUrl(hero.publisher),
                                 image_urls: null,
-                                popularity: null // Помечаем как неразмеченных
+                                popularity: null
                             }));
-                            
-                            allHeroesFromTables = allHeroesFromTables.concat(heroesWithSource);
-                            console.log(`✅ Loaded ${heroesWithSource.length} heroes from ${tableName} (marked as unrated)`);
                         }
-                    } else {
-                        console.error(`Error loading from ${tableName}:`, error);
-                        continue;
+                        return [];
                     }
-                } else if (data && data.length > 0) {
-                    // Успешно загрузили с popularity
-                    const heroesWithSource = data.map(hero => ({
+                    console.error(`Error loading from ${tableName}:`, error);
+                    return [];
+                }
+
+                if (data && data.length > 0) {
+                    console.log(`✅ Loaded ${data.length} heroes from ${tableName} (with popularity)`);
+                    return data.map(hero => ({
                         ...hero,
                         source_table: tableName,
                         id: `${prefix}${hero.id}`,
                         originalId: hero.id,
                         logo_url: getPublisherLogoUrl(hero.publisher),
-                        image_url: hero.image_urls && Array.isArray(hero.image_urls) && hero.image_urls.length > 0 
+                        image_url: hero.image_urls && Array.isArray(hero.image_urls) && hero.image_urls.length > 0
                             ? hero.image_urls[Math.floor(Math.random() * hero.image_urls.length)]
                             : hero.image_url,
-                        popularity: hero.popularity // Используем значение из базы (может быть NULL)
+                        popularity: hero.popularity
                     }));
-                    
-                    allHeroesFromTables = allHeroesFromTables.concat(heroesWithSource);
-                    console.log(`✅ Loaded ${heroesWithSource.length} heroes from ${tableName} (with popularity)`);
                 }
-                
+                return [];
             } catch (tableError) {
                 console.error(`❌ Critical error loading from ${tableName}:`, tableError);
+                return [];
             }
-        }
+        }));
+        allHeroesFromTables = loadedTables.flat();
         
         console.log('=== BEFORE POPULARITY FILTER ===');
         console.log('Total heroes loaded:', allHeroesFromTables.length);
@@ -1609,6 +1601,33 @@ function displayHeroes() {
         }
     });
 
+    announcePairReady();
+}
+
+let firstPairAnnounced = false;
+
+function announcePairReady() {
+    if (firstPairAnnounced) return;
+    const images = [
+        document.getElementById('hero1-img'),
+        document.getElementById('hero2-img')
+    ];
+    const waits = images.map(function (img) {
+        if (!img || !img.getAttribute('src')) return Promise.resolve();
+        if (img.complete && img.naturalWidth) return Promise.resolve();
+        return new Promise(function (resolve) {
+            img.addEventListener('load', resolve, { once: true });
+            img.addEventListener('error', resolve, { once: true });
+        });
+    });
+    Promise.all(waits).then(function () {
+        if (firstPairAnnounced) return;
+        firstPairAnnounced = true;
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'spbd-ready' }, '*');
+        }
+        if (window.SPBDAudio) window.SPBDAudio.play('ready');
+    });
 }
 
 // ==================== ИСПРАВЛЕННАЯ ФУНКЦИЯ ГОЛОСОВАНИЯ ====================
@@ -1652,6 +1671,7 @@ async function vote(heroNumber) {
     }
     
     playHaptic('selection');
+    if (window.SPBDAudio) window.SPBDAudio.play('select');
     
     // ПРИМЕНЯЕМ БУСТЫ ЕСЛИ ЭТО МЕМ С БУСТАМИ И ПОЛЬЗОВАТЕЛЬ ВЫИГРАЛ
     if (userMadeRightChoice && selectedHero.isMeme) {
@@ -2272,6 +2292,9 @@ function indicateSelection(heroNumber) {
 }
 
 function playHaptic(type = 'light') {
+    if (window.SPBDAudio && type !== 'selection' && type !== 'light' && type !== 'soft') {
+        window.SPBDAudio.play(type);
+    }
     if (!tg || !tg.HapticFeedback) return;
 
     try {
@@ -2310,6 +2333,7 @@ function showCopyrightDisclaimer() {
         `;
         
         document.body.appendChild(popup);
+        if (window.SPBDAudio) window.SPBDAudio.play('popup');
         
         document.getElementById('popup-understand-button').addEventListener('click', function() {
             popup.remove();
@@ -2343,6 +2367,7 @@ function showRulesPopup() {
         `;
         
         document.body.appendChild(popup);
+        if (window.SPBDAudio) window.SPBDAudio.play('popup');
         
         document.getElementById('popup-rules-button').addEventListener('click', function() {
             popup.remove();
@@ -2422,6 +2447,7 @@ function showGameOverPopup() {
     `;
     
     document.body.appendChild(popup);
+    if (window.SPBDAudio) window.SPBDAudio.play('popup');
     
     document.getElementById('popup-restart-button').addEventListener('click', function() {
         popup.remove();
@@ -2508,7 +2534,6 @@ document.addEventListener("DOMContentLoaded", function() {
     }).then(() => {
         // ВСЕГДА сбрасываем игру при загрузке
         resetGame();
-        loadAllHeroes(); // Герои загружаются последними
         initNetworkMonitoring();
     });
 

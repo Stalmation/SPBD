@@ -1,0 +1,134 @@
+(function () {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    let context = null;
+    let master = null;
+    let musicGain = null;
+    let musicTimer = null;
+    let musicStep = 0;
+    let muted = localStorage.getItem('spbdMuted') === '1';
+    let lastGameOverAt = 0;
+
+    function ensure() {
+        if (!AudioContextClass) return null;
+        if (!context) {
+            context = new AudioContextClass();
+            master = context.createGain();
+            master.gain.value = muted ? 0 : 0.9;
+            master.connect(context.destination);
+            musicGain = context.createGain();
+            musicGain.gain.value = 0.045;
+            musicGain.connect(master);
+        }
+        if (context.state === 'suspended') context.resume().catch(function () {});
+        return context;
+    }
+
+    function tone(freq, duration, type, gainValue, when, destination) {
+        const ctx = ensure();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = when || ctx.currentTime;
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(gainValue || 0.08, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(gain);
+        gain.connect(destination || master);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+    }
+
+    function play(name) {
+        const ctx = ensure();
+        if (!ctx || muted) return;
+        const now = ctx.currentTime;
+        if (name === 'game_over') {
+            if (Date.now() - lastGameOverAt < 700) return;
+            lastGameOverAt = Date.now();
+        }
+        if (name === 'select' || name === 'selection' || name === 'button') {
+            tone(name === 'button' ? 520 : 640, 0.08, 'triangle', 0.05, now);
+        } else if (name === 'correct' || name === 'win') {
+            tone(523, 0.12, 'sine', 0.07, now);
+            tone(659, 0.14, 'sine', 0.06, now + 0.09);
+            tone(784, 0.18, 'sine', 0.05, now + 0.18);
+        } else if (name === 'wrong') {
+            tone(220, 0.16, 'triangle', 0.06, now);
+            tone(165, 0.2, 'triangle', 0.05, now + 0.1);
+        } else if (name === 'life') {
+            tone(196, 0.18, 'sine', 0.06, now);
+        } else if (name === 'game_over') {
+            tone(392, 0.18, 'sine', 0.06, now);
+            tone(330, 0.2, 'sine', 0.055, now + 0.16);
+            tone(262, 0.28, 'sine', 0.05, now + 0.32);
+        } else if (name === 'ready') {
+            tone(440, 0.1, 'sine', 0.04, now);
+            tone(554, 0.14, 'sine', 0.035, now + 0.08);
+        } else if (name === 'popup') {
+            tone(480, 0.1, 'triangle', 0.04, now);
+        }
+    }
+
+    function scheduleMusic() {
+        const ctx = ensure();
+        if (!ctx || muted) return;
+        const chords = [
+            [196, 247, 294],
+            [175, 220, 262],
+            [165, 208, 247],
+            [147, 196, 233]
+        ];
+        const chord = chords[musicStep % chords.length];
+        const start = ctx.currentTime + 0.02;
+        chord.forEach(function (freq, index) {
+            tone(freq, 1.7, 'sine', 0.03 - index * 0.004, start, musicGain);
+        });
+        musicStep += 1;
+    }
+
+    function startMusic() {
+        if (musicTimer || muted) return;
+        ensure();
+        scheduleMusic();
+        musicTimer = setInterval(scheduleMusic, 1800);
+    }
+
+    function setMuted(next) {
+        muted = next;
+        localStorage.setItem('spbdMuted', muted ? '1' : '0');
+        if (master) master.gain.value = muted ? 0 : 0.9;
+        if (muted && musicTimer) {
+            clearInterval(musicTimer);
+            musicTimer = null;
+        } else if (!muted) {
+            startMusic();
+        }
+    }
+
+    function unlock() {
+        ensure();
+        if (!muted) startMusic();
+    }
+
+    window.SPBDAudio = {
+        play: play,
+        unlock: unlock,
+        startMusic: startMusic,
+        toggle: function () { setMuted(!muted); },
+        isMuted: function () { return muted; }
+    };
+
+    window.addEventListener('pointerdown', unlock, { once: false });
+    window.addEventListener('keydown', unlock, { once: true });
+    window.addEventListener('message', function (event) {
+        if (event.data && event.data.type === 'spbd-toggle-sound') {
+            unlock();
+            window.SPBDAudio.toggle();
+        }
+    });
+    document.addEventListener('click', function (event) {
+        if (event.target && event.target.closest && event.target.closest('button')) play('button');
+    }, true);
+})();

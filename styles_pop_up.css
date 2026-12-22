@@ -87,7 +87,7 @@
 /* УЛУЧШЕННЫЕ СТИЛИ ЗАГОЛОВКОВ */
 .universal-popup h2 {
     color: #ffd700 !important;
-    font-family: 'Comic Sans MS', 'SPBD Comic', 'Comic Sans', 'Arial Rounded MT Bold', 'Arial', sans-serif !important;
+    font-family: Arial, Helvetica, sans-serif !important;
     font-size: clamp(28px, 6vw, 36px) !important;
     font-weight: bold !important;
     text-shadow: 
@@ -311,6 +311,48 @@
         transform: translateY(-2px);
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
     }
+}
+
+/* Эталонный прямоугольник боя: 561.8 x 847.86 внутри окна 2560x928.
+   Попап держим внутри этой рамки и не прижимаем к краю экрана. */
+.universal-popup {
+    padding: 36px;
+    box-sizing: border-box;
+}
+
+.universal-popup .popup-content,
+.copyright-popup .popup-content {
+    width: 500px !important;
+    max-width: 500px !important;
+    max-height: 760px !important;
+    padding: 18px 16px !important;
+    margin: 0 auto;
+}
+
+.universal-popup h2 {
+    font-size: 28px !important;
+    margin-bottom: 12px !important;
+}
+
+.universal-popup p,
+.popup-rules-text p,
+.popup-disclaimer-text p,
+.popup-rights-notice p,
+.popup-stat-item {
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+}
+
+.popup-rules-content,
+.popup-disclaimer-content,
+.popup-stats-container {
+    max-height: 520px !important;
+}
+
+.universal-popup button {
+    width: 70% !important;
+    min-height: 44px;
+    font-size: 18px !important;
 }
 
 /* ОШИБКА СЕТИ */
