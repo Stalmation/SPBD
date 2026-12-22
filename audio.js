@@ -17,7 +17,7 @@
             master.gain.value = muted ? 0 : 0.9;
             master.connect(context.destination);
             musicGain = context.createGain();
-            musicGain.gain.value = 0.045;
+            musicGain.gain.value = 0.28;
             musicGain.connect(master);
         }
         if (context.state === 'suspended') context.resume().catch(function () {});
@@ -76,15 +76,15 @@
         const ctx = ensure();
         if (!ctx || muted) return;
         const chords = [
-            [196, 247, 294],
-            [175, 220, 262],
-            [165, 208, 247],
-            [147, 196, 233]
+            [392, 494, 587],
+            [349, 440, 523],
+            [330, 415, 494],
+            [294, 392, 466]
         ];
         const chord = chords[musicStep % chords.length];
         const start = ctx.currentTime + 0.02;
         chord.forEach(function (freq, index) {
-            tone(freq, 1.7, 'sine', 0.03 - index * 0.004, start, musicGain);
+            tone(freq, 1.7, 'sine', 0.055 - index * 0.006, start, musicGain);
         });
         musicStep += 1;
     }
@@ -109,8 +109,13 @@
     }
 
     function unlock() {
-        ensure();
-        if (!muted) startMusic();
+        const ctx = ensure();
+        if (!ctx || muted) return;
+        const begin = function () {
+            if (!muted) startMusic();
+        };
+        if (ctx.state === 'suspended') ctx.resume().then(begin).catch(function () {});
+        else begin();
     }
 
     window.SPBDAudio = {
@@ -122,6 +127,7 @@
     };
 
     window.addEventListener('pointerdown', unlock, { once: false });
+    window.addEventListener('touchstart', unlock, { once: false, passive: true });
     window.addEventListener('keydown', unlock, { once: true });
     window.addEventListener('message', function (event) {
         if (event.data && event.data.type === 'spbd-toggle-sound') {
