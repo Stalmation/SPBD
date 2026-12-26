@@ -10,7 +10,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="theme.js?v=4"></script>
-    <link rel="stylesheet" href="styles.css?v=21">
+    <link rel="stylesheet" href="styles.css?v=22">
     <style>
         html, body {
             margin: 0;
@@ -44,6 +44,30 @@
         body::before {
             background-size: var(--shell-tile, 50%) !important;
             background-position: var(--shell-tile-x, 0px) var(--shell-tile-y, 0px) !important;
+        }
+        .shell-popup-band {
+            position: fixed;
+            left: 0;
+            right: 0;
+            display: none;
+            pointer-events: none;
+            z-index: 2;
+            background: rgba(10, 4, 0, 0.75);
+            overflow: hidden;
+        }
+        .shell-popup-band.show {
+            display: block;
+        }
+        .shell-popup-band::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' fill='black'><circle cx='2' cy='2' r='2'/><circle cx='9' cy='9' r='2'/></svg>");
+            background-repeat: repeat;
+            mix-blend-mode: multiply;
+            opacity: 0.5;
+            background-size: var(--popup-dot, 10px) var(--popup-dot, 10px);
+            background-position: var(--popup-dot-x, 0px) var(--popup-dot-y, 0px);
         }
         #boot-loader {
             position: fixed;
@@ -82,8 +106,10 @@
     </style>
 </head>
 <body>
-    <iframe id="etalon-frame" src="game.html?v=14" title="Super Power Beat Down" allow="autoplay; fullscreen"></iframe>
+    <iframe id="etalon-frame" src="game.html?v=15" title="Super Power Beat Down" allow="autoplay; fullscreen"></iframe>
     <div class="comic-dots-overlay"></div>
+    <div class="shell-popup-band" id="shell-popup-top"></div>
+    <div class="shell-popup-band" id="shell-popup-bottom"></div>
     <div id="boot-loader">
         <div class="boot-word">LOADING</div>
     </div>
@@ -101,6 +127,34 @@
                 w: view ? view.width : window.innerWidth,
                 h: view ? view.height : window.innerHeight
             };
+        }
+
+        let shellPopupOpen = false;
+
+        function paintShellPopupDim() {
+            const topBand = document.getElementById('shell-popup-top');
+            const bottomBand = document.getElementById('shell-popup-bottom');
+            const frame = document.getElementById('etalon-frame');
+            if (!topBand || !bottomBand || !frame) return;
+            if (!shellPopupOpen) {
+                topBand.classList.remove('show');
+                bottomBand.classList.remove('show');
+                return;
+            }
+            const view = viewportSize();
+            const rect = frame.getBoundingClientRect();
+            const scale = rect.width / ETALON_W;
+            const dot = Math.max(4, 10 * scale);
+            document.documentElement.style.setProperty('--popup-dot', dot + 'px');
+            document.documentElement.style.setProperty('--popup-dot-x', rect.left + 'px');
+            document.documentElement.style.setProperty('--popup-dot-y', rect.top + 'px');
+            const topGap = Math.max(0, rect.top);
+            const bottomGap = Math.max(0, view.h - rect.bottom);
+            topBand.style.height = topGap + 'px';
+            bottomBand.style.top = rect.bottom + 'px';
+            bottomBand.style.height = bottomGap + 'px';
+            topBand.classList.toggle('show', topGap > 0.5);
+            bottomBand.classList.toggle('show', bottomGap > 0.5);
         }
 
         function paintShellTile(scale) {
@@ -123,6 +177,7 @@
                 frame.style.transform = 'none';
                 paintShellTile(1);
                 placeGradientOnGame();
+                paintShellPopupDim();
                 return;
             }
 
@@ -136,6 +191,7 @@
             frame.style.top = (view.h / 2 - rectCenterY * scale) + 'px';
             paintShellTile(scale);
             placeGradientOnGame();
+            paintShellPopupDim();
         }
 
         function placeGradientOnGame() {
@@ -218,6 +274,10 @@
             if (!event.data) return;
             if (event.data.type === 'spbd-loading') showBootLoader();
             if (event.data.type === 'spbd-ready') hideBootLoader();
+            if (event.data.type === 'spbd-popup') {
+                shellPopupOpen = !!event.data.open;
+                paintShellPopupDim();
+            }
         });
         document.getElementById('etalon-frame').addEventListener('load', placeGradientOnGame);
         setTimeout(hideBootLoader, 20000);

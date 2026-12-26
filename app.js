@@ -2552,4 +2552,14 @@ document.addEventListener('keydown', function(e) {
     }
 });
 
+function syncShellPopupDim() {
+    if (!(window.parent && window.parent !== window)) return;
+    const open = !!document.querySelector('.universal-popup.active, .copyright-popup.active, .copyright-popup');
+    window.parent.postMessage({ type: 'spbd-popup', open: open }, '*');
+}
+
+const popupDimObserver = new MutationObserver(syncShellPopupDim);
+popupDimObserver.observe(document.body, { childList: true });
+syncShellPopupDim();
+
 window.vote = vote;

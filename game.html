@@ -21,15 +21,18 @@
                     height = window.parent.innerHeight;
                 }
             } catch (error) {}
-            var memory = navigator.deviceMemory || 8;
-            if (Math.min(width, height) <= 500 || memory <= 3) {
+            var memory = navigator.deviceMemory;
+            var cores = navigator.hardwareConcurrency || 8;
+            var lowMemory = typeof memory === 'number' && memory > 0 && memory <= 4;
+            var lowCores = cores <= 4;
+            if (lowMemory || lowCores) {
                 document.documentElement.classList.add('weak-phone');
             }
         })();
     </script>
     <script src="theme.js?v=4"></script>
-    <link rel="stylesheet" href="styles.css?v=21">
-    <link rel="stylesheet" href="styles_pop_up.css?v=5">
+    <link rel="stylesheet" href="styles.css?v=22">
+    <link rel="stylesheet" href="styles_pop_up.css?v=6">
     <style>
         html.in-shell,
         html.in-shell body {
@@ -182,7 +185,7 @@
 
     <script src="supabase.min.js"></script>
     <script src="audio.js?v=5"></script>
-    <script src="app.js?v=52"></script>
+    <script src="app.js?v=53"></script>
     <div class="comic-dots-overlay"></div>
     <div id="score-emitter" class="score-emitter"></div>
 </body>
